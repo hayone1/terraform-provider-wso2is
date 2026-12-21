@@ -80,8 +80,19 @@ func (c *Client) PutOrganization(ctx context.Context, id string, body map[string
 }
 
 // DeleteOrganization deletes an organization (it must have no child organizations).
+//
+// WSO2 IS 7.3.0 can answer 500 SE-50000 after it has already deleted the organization: a
+// post-delete listener fails (EmptyStackException) when an application shared with the
+// organization is deleted at the same time, as Terraform does on destroy. A 500 therefore
+// counts as success when the organization is gone.
 func (c *Client) DeleteOrganization(ctx context.Context, id string) error {
-	return orgNotFound(c.Delete(ctx, c.orgPath(id)))
+	err := orgNotFound(c.Delete(ctx, c.orgPath(id)))
+	if StatusCode(err) == http.StatusInternalServerError {
+		if _, getErr := c.GetOrganization(ctx, id); IsNotFound(getErr) {
+			return nil
+		}
+	}
+	return err
 }
 
 // ListOrganizations lists organizations matching an optional filter (for example
