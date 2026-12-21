@@ -5,6 +5,19 @@ before you stop (see the `session-handoff` skill). Never put secret values here.
 
 ## Last updated
 
+2026-12-21 (maintenance, branch `maint/ci/acc-organization-destroy`): the weekly Acceptance
+run failed on 14 and 21 December in `TestAccOrganization` with the Terraform CLI. The cause is a
+server bug: deleting an organization while the application shared with it is being deleted
+can answer 500 `SE-50000` (`EmptyStackException`) even though the organization is gone (see
+`contributing/wso2-api-behaviour.md`, Organizations). `client.DeleteOrganization` now
+confirms with a `GET` and counts the delete as done; unit test in
+`internal/client/organizations_test.go`. Against Docker (7.3.0, Terraform 1.14.6) the test
+failed 1 time in 5 before the change; after it, 28 of 30 runs passed and the server log
+shows the 500 was hit once and absorbed. The 2 failures were both in the first run on a
+fresh server: `ORG-65090` (the known first-concurrent-organization quirk) and an
+application delete that failed after it. `TestAccUserstore_jdbc` also failed once on 14
+December and passed on 21 December; not investigated.
+
 2026-11-08 (fourth session, from the Crossplane provider): **v0.1.2 is released** (tag on
 `a1ec1c7`, fast-forward of the branch `fix/read-without-id` into `main`). It contains the four
 fixes found by the Crossplane provider: reads without an ID report "not found"
